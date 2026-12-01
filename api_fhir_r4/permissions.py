@@ -52,7 +52,7 @@ class FHIRApiCommunicationRequestPermissions(FHIRApiPermissions):
     permissions_delete = ClaimConfig.gql_mutation_skip_claim_feedback_perms
 
 
-class FHIRApiPractitionerPermissions(FHIRApiPermissions):
+class FHIRApiPractitionerClaimAdminPermissions(FHIRApiPermissions):
     permissions_get = ClaimConfig.gql_query_claims_perms
     permissions_post = CoreConfig.gql_mutation_create_claim_administrator_perms
     permissions_put = CoreConfig.gql_mutation_update_claim_administrator_perms
