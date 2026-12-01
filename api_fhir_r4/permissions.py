@@ -52,8 +52,8 @@ class FHIRApiCommunicationRequestPermissions(FHIRApiPermissions):
     permissions_delete = ClaimConfig.gql_mutation_skip_claim_feedback_perms
 
 
-class FHIRApiPractitionerClaimAdminPermissions(FHIRApiPermissions):
-    permissions_get = []
+class FHIRApiPractitionerPermissions(FHIRApiPermissions):
+    permissions_get = ClaimConfig.gql_query_claims_perms
     permissions_post = CoreConfig.gql_mutation_create_claim_administrator_perms
     permissions_put = CoreConfig.gql_mutation_update_claim_administrator_perms
     permissions_patch = CoreConfig.gql_mutation_update_claim_administrator_perms
@@ -61,7 +61,7 @@ class FHIRApiPractitionerClaimAdminPermissions(FHIRApiPermissions):
 
 
 class FHIRApiPractitionerOfficerPermissions(FHIRApiPermissions):
-    permissions_get = []
+    permissions_get = ClaimConfig.gql_query_claims_perms
     permissions_post = CoreConfig.gql_mutation_create_enrolment_officers_perms
     permissions_put = CoreConfig.gql_mutation_update_enrolment_officers_perms
     permissions_patch = CoreConfig.gql_mutation_update_enrolment_officers_perms
@@ -119,7 +119,8 @@ class FHIRApiInsureePermissions(FHIRApiPermissions):
 
 
 class FHIRApiMedicationPermissions(FHIRApiPermissions):
-    permissions_get = []
+    # permissions_get = MedicalConfig.gql_query_medical_items_perms
+    permissions_get = ClaimConfig.gql_query_claims_perms
     permissions_post = MedicalConfig.gql_mutation_medical_items_add_perms
     permissions_put = MedicalConfig.gql_mutation_medical_items_update_perms
     permissions_patch = MedicalConfig.gql_mutation_medical_items_update_perms
@@ -135,7 +136,8 @@ class FHIRApiConditionPermissions(FHIRApiPermissions):
 
 
 class FHIRApiActivityDefinitionPermissions(FHIRApiPermissions):
-    permissions_get = []
+    permissions_get = ClaimConfig.gql_query_claims_perms
+    # permissions_get = MedicalConfig.gql_query_medical_services_perms
     permissions_post = MedicalConfig.gql_mutation_medical_services_add_perms
     permissions_put = MedicalConfig.gql_mutation_medical_services_update_perms
     permissions_patch = MedicalConfig.gql_mutation_medical_services_update_perms
@@ -204,3 +206,18 @@ class FHIRApiSubscriptionPermissions(FHIRApiPermissions):
     permissions_put = R4SubscriptionConfig.get_fhir_sub_update_perms()
     permissions_patch = R4SubscriptionConfig.get_fhir_sub_update_perms()
     permissions_delete = R4SubscriptionConfig.get_fhir_sub_delete_perms()
+
+    def has_permission(self, request, view):
+        # Reading takes either right (OP-3351): `fhir_sub_search_perms` reads one's own
+        # subscriptions, `fhir_sub_search_all_perms` every subscription. Which rows each
+        # one shows is decided by SubscriptionViewSet.get_queryset; here, either is
+        # enough to get in. An empty right list never grants access.
+        if request.method == 'GET' and request.user and request.user.is_authenticated:
+            return any(
+                perms and request.user.has_perms(perms)
+                for perms in (
+                    R4SubscriptionConfig.get_fhir_sub_search_perms(),
+                    R4SubscriptionConfig.get_fhir_sub_search_all_perms(),
+                )
+            )
+        return super().has_permission(request, view)
